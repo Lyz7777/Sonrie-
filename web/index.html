@@ -31,6 +31,15 @@
 
   <title>sonrie_app</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+
+  <!-- MediaPipe Face Landmarks Detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection@1.0.2/dist/face-landmarks-detection.min.js"></script>
+
+  <!-- OpenCV.js (opcional - para procesamiento de imágenes avanzado) -->
+  <script async src="https://docs.opencv.org/4.x/opencv.js" onload="console.log('OpenCV.js cargado')" onerror="console.warn('OpenCV.js no se pudo cargar')"></script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

@@ -2,8 +2,9 @@
 import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart'; // kIsWeb
-import '/screens/services/tflite_service.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import '../../services/facial_analyzer_service.dart';
 
 class ScanScreenV2 extends StatefulWidget {
   const ScanScreenV2({super.key});
@@ -28,7 +29,7 @@ class _ScanScreenV2State extends State<ScanScreenV2>
 
   Future<void> _init() async {
     try {
-      await TFLiteService().init();
+      await FacialAnalyzerService().init();
 
       _cameras = await availableCameras();
       final front = _cameras!.firstWhere(
@@ -78,19 +79,28 @@ class _ScanScreenV2State extends State<ScanScreenV2>
       _lastShotFile = file;
       _lastShotBytes = bytes;
 
-      // Si tu TFLiteService acepta path, úsalo (en web quizá devuelva dummy).
-      final result = await TFLiteService().analyzeFace(file.path);
+      // Crear InputImage para ML Kit
+      final inputImage = InputImage.fromFilePath(file.path);
+
+      // Analizar con el servicio de análisis facial
+      final result = await FacialAnalyzerService().analyzeFace(inputImage);
 
       if (!mounted) return;
-      _showResultSheet(
-        imageBytes: bytes,
-        score: (result['score'] ?? 0.0) as double,
-        features: Map<String, dynamic>.from(result['features'] ?? {}),
-      );
+
+      // Navegar a la pantalla de resultados con el diagnóstico completo
+      // Creamos un mapa con el resultado y la ruta de la foto
+      context.push('/diagnosis-result', extra: {
+        'result': result,
+        'photoPath': file.path,
+      });
+
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo capturar/analizar: $e')),
+        SnackBar(
+          content: Text('Error al analizar: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

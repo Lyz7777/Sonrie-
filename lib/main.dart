@@ -1,12 +1,28 @@
+// dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/data/latest.dart' as tz;
 import 'router/app_router.dart';
 import 'screens/services/supabase_service.dart';
+import 'services/notification_service.dart';
+import 'services/facial_analyzer_service.dart';
 
-
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SupabaseService().init(); // <-- importante
+
+  try {
+    // Configurar timezone para notificaciones
+    tz.initializeTimeZones();
+
+    // Inicializar servicios
+    await SupabaseService().init();
+    await NotificationService().init();
+    await FacialAnalyzerService().init();
+  } catch (e, stackTrace) {
+    debugPrint('Error durante la inicialización: $e');
+    debugPrint('StackTrace: $stackTrace');
+  }
+
   runApp(const ProviderScope(child: SonrieApp()));
 }
 

@@ -21,38 +21,54 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: const Color(0xFFFFF4E6), // Naranja muy clarito
       body: SafeArea(
         child: Column(
           children: [
-            // Header
+            // Header con fondo naranja
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFFFFB347), // Naranja claro
+                    Color(0xFFFF9A56), // Naranja medio
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Color(0xFFFF9A56),
                     blurRadius: 10,
-                    offset: const Offset(0, 2),
+                    offset: Offset(0, 2),
                   ),
                 ],
               ),
               child: Row(
                 children: [
-                  Text(
-                    'Consentimiento informado',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[800],
+                  // Botón de regresar
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.of(context).pop(),
+                    tooltip: 'Regresar',
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Consentimiento informado',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Contenido con scroll
+            // ...existing code...
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
@@ -73,16 +89,76 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                           ),
                         ],
                       ),
-                      child: Text(
-                        'Autorizo el tratamiento de mis datos personales y biométricos '
-                        'para la evaluación de asimetría facial, recomendaciones de ejercicios '
-                        'y seguimiento clínico. Entiendo que esta app no ofrece un diagnóstico médico '
-                        'y que puedo revocar mi consentimiento en cualquier momento.',
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.6,
-                          color: Colors.grey[700],
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'CONSENTIMIENTO INFORMADO',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey[800],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Declaro que he sido informado(a) de lo siguiente:',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[700],
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildConsentSection(
+                            '1. Objetivo del estudio',
+                            'El propósito de esta investigación es desarrollar una aplicación móvil para apoyar la rehabilitación física y emocional de pacientes con parálisis facial. La aplicación incluirá rutinas de ejercicios, recordatorios, retroalimentación, seguimiento de evolución y recursos de apoyo psicológico.',
+                          ),
+                          _buildConsentSection(
+                            '2. Participación voluntaria',
+                            'Mi participación (o la de la persona bajo mi responsabilidad) en este estudio es completamente voluntaria. Puedo retirarme en cualquier momento sin que esto afecte mi atención médica o cualquier otro aspecto relacionado con mi salud.',
+                          ),
+                          _buildConsentSection(
+                            '3. Beneficios y compensación',
+                            'No recibiré compensación económica por mi participación, aunque se espera que los resultados beneficien a personas con condiciones similares a la mía.',
+                          ),
+                          _buildConsentSection(
+                            '4. Confidencialidad',
+                            'La información obtenida será tratada de manera confidencial y se almacenará en medios electrónicos y/o físicos bajo custodia de la Fundación Universitaria María Cano. Solo los investigadores tendrán acceso a los datos.',
+                          ),
+                          _buildConsentSection(
+                            '5. Anonimato',
+                            'Los resultados de la investigación se manejarán de forma anónima. Mi identidad no será revelada a terceros (empleadores, instituciones educativas, médicos, etc.).',
+                          ),
+                          _buildConsentSection(
+                            '6. Uso de datos',
+                            'Autorizo el uso de los datos personales, fotografías, videos u otra información recopilada durante el estudio con fines académicos o científicos, como presentaciones en seminarios, congresos o publicaciones.',
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFF9A56).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFFF9A56).withOpacity(0.3),
+                              ),
+                            ),
+                            child: Text(
+                              'Confirmo que:\n'
+                              '• He leído y comprendido la información contenida en este documento.\n'
+                              '• He sido informado(a) de manera clara sobre el estudio, sus objetivos, procedimientos y posibles riesgos.\n'
+                              '• Entiendo que esta aplicación no ofrece un diagnóstico médico y que puedo revocar mi consentimiento en cualquier momento.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.5,
+                                color: Colors.grey[800],
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
@@ -91,7 +167,7 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                     // Checkbox 1
                     _buildCheckboxOption(
                       value: _accepts,
-                      label: 'Acepto el consentimiento',
+                      label: 'Acepto el consentimiento informado y autorizo el tratamiento de mis datos',
                       onChanged: (v) => setState(() => _accepts = v ?? false),
                     ),
 
@@ -100,9 +176,11 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                     // Checkbox 2
                     _buildCheckboxOption(
                       value: _allowImages,
-                      label: 'Autorizo guardar imágenes (opcional)',
+                      label: 'Autorizo el uso de fotografías y videos con fines académicos o científicos',
                       onChanged: (v) => setState(() => _allowImages = v ?? false),
                     ),
+
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
@@ -168,11 +246,14 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
     }
 
     try {
-      await supa.from('consentimientos').upsert({
-        'user_id': uid,
-        'acepta': true,
-        'permite_imagenes': _allowImages,
-      });
+      await supa.from('consentimientos').upsert(
+        {
+          'user_id': uid,
+          'acepta': true,
+          'permite_imagenes': _allowImages,
+        },
+        onConflict: 'user_id', // Especificar el campo único para resolver conflictos
+      );
     } catch (e) {
       debugPrint('⚠️ No se pudo guardar consentimiento: $e');
       if (!mounted) return;
@@ -183,6 +264,35 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
 
     if (!mounted) return;
     context.go('/history-choice');
+  }
+
+  Widget _buildConsentSection(String title, String content) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFFFF6B35),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            content,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.6,
+              color: Colors.grey[700],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildCheckboxOption({

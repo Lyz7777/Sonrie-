@@ -25,6 +25,7 @@ class _HistoryChoiceScreenState extends State<HistoryChoiceScreen> {
       final supa = SupabaseService().client;
       final uid = supa.auth.currentUser?.id;
       if (uid == null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Necesitas iniciar sesión.')),
         );
@@ -32,9 +33,10 @@ class _HistoryChoiceScreenState extends State<HistoryChoiceScreen> {
       }
 
       try {
+        // Cargar TODOS los datos de la historia clínica
         final data = await supa
             .from('historias_clinicas')
-            .select('id, created_at, updated_at')
+            .select('*')
             .eq('user_id', uid)
             .order('created_at', ascending: false)
             .limit(1)
@@ -45,7 +47,7 @@ class _HistoryChoiceScreenState extends State<HistoryChoiceScreen> {
           try {
             final data = await supa
                 .from('historias_clinicas')
-                .select('id, updated_at')
+                .select('*')
                 .eq('user_id', uid)
                 .order('updated_at', ascending: false)
                 .limit(1)
@@ -59,35 +61,174 @@ class _HistoryChoiceScreenState extends State<HistoryChoiceScreen> {
         }
       }
 
+      if (!mounted) return;
+
       if (_latest == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content:
-                Text('No encontramos una historia reciente. Crea una nueva.'),
+            content: Text('No encontramos una historia reciente. Crea una nueva.'),
           ),
         );
       } else {
-        final id = _latest!['id'];
-        showDialog(
-          context: context,
-          builder: (_) => AlertDialog(
-            title: const Text('Historia encontrada'),
-            content: Text('Usaremos tu historia más reciente (ID: $id).'),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('OK')),
-            ],
-          ),
-        );
+        // Verificar que realmente tenga datos válidos
+        final hasValidData = _latest!['nombre'] != null &&
+                             _latest!['apellido'] != null &&
+                             _latest!['nombre'].toString().isNotEmpty;
+
+        if (!hasValidData) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('La historia encontrada no tiene datos válidos. Por favor, crea una nueva.'),
+              duration: Duration(seconds: 4),
+            ),
+          );
+        } else {
+          // Mostrar resumen completo y redirigir automáticamente
+          await _showHistorySummaryAndContinue();
+        }
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _showHistorySummaryAndContinue() async {
+    if (_latest == null) return;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.medical_information, color: Color(0xFF9B8BC4)),
+            const SizedBox(width: 8),
+            const Text('Historia Clínica Encontrada'),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '📋 Resumen de tu Historia Clínica:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: Color(0xFF7B68A8),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildSummaryRow('👤 Nombre', '${_latest!['nombre'] ?? ''} ${_latest!['apellido'] ?? ''}'),
+              _buildSummaryRow('📞 Teléfono', _latest!['telefono']?.toString() ?? 'No especificado'),
+              _buildSummaryRow('💼 Ocupación', _latest!['ocupacion']?.toString() ?? 'No especificado'),
+              _buildSummaryRow('⚧ Sexo', _latest!['sexo']?.toString() ?? 'No especificado'),
+              _buildSummaryRow('🎂 Edad', _latest!['edad']?.toString() ?? 'No especificado'),
+              _buildSummaryRow('😖 Escala de dolor', '${_latest!['escala_dolor']?.toString() ?? '0'}/10'),
+              if (_latest!['motivo_consulta'] != null && _latest!['motivo_consulta'].toString().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '📝 Motivo de consulta:',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _latest!['motivo_consulta'].toString(),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8DDF5).withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 20, color: Color(0xFF7B68A8)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Usaremos esta información para continuar con tu análisis facial.',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF7B68A8)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // No redirigir, quedarse aquí
+            },
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF9B8BC4),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              // Redirigir automáticamente a la cámara
+              context.go('/scan');
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Continuar'),
+                SizedBox(width: 8),
+                Icon(Icons.camera_alt, size: 18),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

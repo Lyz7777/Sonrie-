@@ -173,17 +173,17 @@ class _HistoryFormScreenState extends State<HistoryFormScreen> {
                           dropdownColor: const Color(0xFFF5F0FF),
                           items: const [
                             DropdownMenuItem(
-                              value: 'F',
+                              value: 'Femenino',
                               child: Text('Femenino',
                                   style: TextStyle(color: Color(0xFF7B68A8))),
                             ),
                             DropdownMenuItem(
-                              value: 'M',
+                              value: 'Masculino',
                               child: Text('Masculino',
                                   style: TextStyle(color: Color(0xFF7B68A8))),
                             ),
                             DropdownMenuItem(
-                              value: 'O',
+                              value: 'Otro',
                               child: Text('Otro / Prefiero no decir',
                                   style: TextStyle(color: Color(0xFF7B68A8))),
                             ),
