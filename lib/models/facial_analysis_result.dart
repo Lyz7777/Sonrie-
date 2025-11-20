@@ -9,6 +9,8 @@ class FacialAnalysisResult {
   final double confidence; // 0.0-1.0
   final List<String> detectedFeatures;
   final DateTime timestamp;
+  final String? label; // etiqueta opcional para referencias
+  final String? imageUrl; // url pública si se sube la imagen
 
   FacialAnalysisResult({
     required this.grade,
@@ -19,6 +21,8 @@ class FacialAnalysisResult {
     required this.confidence,
     required this.detectedFeatures,
     DateTime? timestamp,
+    this.label,
+    this.imageUrl,
   }) : timestamp = timestamp ?? DateTime.now();
 
   Map<String, dynamic> toJson() {
@@ -31,6 +35,8 @@ class FacialAnalysisResult {
       'confidence': confidence,
       'detected_features': detectedFeatures,
       'timestamp': timestamp.toIso8601String(),
+      'label': label,
+      'image_url': imageUrl,
     };
   }
 
@@ -44,7 +50,34 @@ class FacialAnalysisResult {
       confidence: (json['confidence'] as num).toDouble(),
       detectedFeatures: List<String>.from(json['detected_features']),
       timestamp: DateTime.parse(json['timestamp'] as String),
+      label: json.containsKey('label') ? json['label'] as String? : null,
+      imageUrl: json.containsKey('image_url') ? json['image_url'] as String? : null,
+    );
+  }
+
+  FacialAnalysisResult copyWith({
+    HouseBrackmannGrade? grade,
+    double? asymmetryScore,
+    Map<String, double>? metrics,
+    String? affectedSide,
+    bool? isGenuineParalysis,
+    double? confidence,
+    List<String>? detectedFeatures,
+    DateTime? timestamp,
+    String? label,
+    String? imageUrl,
+  }) {
+    return FacialAnalysisResult(
+      grade: grade ?? this.grade,
+      asymmetryScore: asymmetryScore ?? this.asymmetryScore,
+      metrics: metrics ?? Map<String, double>.from(this.metrics),
+      affectedSide: affectedSide ?? this.affectedSide,
+      isGenuineParalysis: isGenuineParalysis ?? this.isGenuineParalysis,
+      confidence: confidence ?? this.confidence,
+      detectedFeatures: detectedFeatures ?? List<String>.from(this.detectedFeatures),
+      timestamp: timestamp ?? this.timestamp,
+      label: label ?? this.label,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 }
-

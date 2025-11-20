@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:sonrie_app/screens/auth/login_screen.dart';
 import 'package:sonrie_app/screens/auth/register_screen.dart';
+import 'package:sonrie_app/screens/auth/reset_password_screen.dart';
 import 'package:sonrie_app/screens/consent/consent_screen_v2.dart' as consent;
 import 'package:sonrie_app/screens/history/history_choice_screen.dart';
 import 'package:sonrie_app/screens/history/history_form_screen.dart';
@@ -15,8 +16,9 @@ import 'package:sonrie_app/screens/calendar/calendar_screen.dart';
 import 'package:sonrie_app/screens/rehab/exercise_plan_screen.dart';
 import 'package:sonrie_app/screens/rehab/exercise_session_screen.dart';
 import 'package:sonrie_app/screens/dataset/dataset_manager_screen.dart';
-import 'package:sonrie_app/models/facial_analysis_result.dart';
+import 'package:sonrie_app/screens/dataset/dataset_training_screen.dart';
 import 'package:sonrie_app/models/exercise.dart';
+import 'package:sonrie_app/models/facial_analysis_result.dart';
 
 Widget _placeholder(String title) => Scaffold(
   appBar: AppBar(title: Text(title)),
@@ -28,6 +30,7 @@ GoRouter buildRouter() => GoRouter(
   routes: [
     // Autenticación
     GoRoute(path: '/login', builder: (c, s) => const LoginScreen()),
+    GoRoute(path: '/reset-password', builder: (c, s) => const ResetPasswordScreen()),
     GoRoute(path: '/register', builder: (c, s) => const RegisterScreen()),
 
     // Onboarding
@@ -59,6 +62,11 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/dataset-manager',
       builder: (c, s) => const DatasetManagerScreen(),
+    ),
+
+    GoRoute(
+      path: '/dataset-training',
+      builder: (c, s) => const DatasetTrainingScreen(),
     ),
 
     // Rehabilitación

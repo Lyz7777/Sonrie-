@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../services/app_header.dart';
 
 // Modelo simple para especialistas
 class Especialista {
@@ -44,10 +45,17 @@ class HomeScreen extends StatelessWidget {
     ];
 
     return Scaffold(
+      appBar: const AppHeader(
+        title: 'Sonríe App',
+        showBackButton: false, // No mostrar botón de regresar en home
+        gradientColors: [
+          Color(0xFFB8A8D9), // Morado claro
+          Color(0xFF9B8BC4), // Morado medio
+        ],
+      ),
       backgroundColor: Colors.grey[50],
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
+      body: CustomScrollView(
+        slivers: [
             // App Bar personalizado
             SliverToBoxAdapter(
               child: Padding(
@@ -375,7 +383,6 @@ class HomeScreen extends StatelessWidget {
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
           ],
         ),
-      ),
     );
   }
 }

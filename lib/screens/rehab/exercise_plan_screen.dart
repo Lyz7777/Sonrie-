@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../models/facial_analysis_result.dart';
 import '../../models/exercise.dart';
 import '../../services/exercise_service.dart';
+import '../services/app_header.dart';
 
 class ExercisePlanScreen extends StatefulWidget {
   final FacialAnalysisResult? diagnosis;
@@ -45,56 +46,42 @@ class _ExercisePlanScreenState extends State<ExercisePlanScreen> {
     }
 
     return Scaffold(
+      appBar: const AppHeader(
+        title: '💪 Tu Plan Personalizado',
+        showBackButton: true,
+        gradientColors: [
+          Color(0xFFB8A8D9), // Morado claro
+          Color(0xFF9B8BC4), // Morado medio
+        ],
+      ),
       backgroundColor: Colors.grey[50],
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 120,
-            pinned: true,
-            backgroundColor: const Color(0xFF9b59b6),
-            flexibleSpace: const FlexibleSpaceBar(
-              title: Text(
-                '💪 Tu Plan Personalizado',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              centerTitle: true,
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (widget.diagnosis != null) _buildDiagnosisSummary(),
+          if (widget.diagnosis != null) const SizedBox(height: 20),
+
+          _buildPlanInfo(),
+          const SizedBox(height: 24),
+
+          const Text(
+            'Ejercicios recomendados',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(20),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                if (widget.diagnosis != null) _buildDiagnosisSummary(),
-                if (widget.diagnosis != null) const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
-                _buildPlanInfo(),
-                const SizedBox(height: 24),
+          ..._exercises.map((exercise) => _ExerciseCard(
+                exercise: exercise,
+                onStart: () => _startExercise(exercise),
+              )),
 
-                const Text(
-                  'Ejercicios recomendados',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                ..._exercises.map((exercise) => _ExerciseCard(
-                      exercise: exercise,
-                      onStart: () => _startExercise(exercise),
-                    )),
-
-                const SizedBox(height: 24),
-                _buildScheduleButton(),
-                const SizedBox(height: 40),
-              ]),
-            ),
-          ),
+          const SizedBox(height: 24),
+          _buildScheduleButton(),
+          const SizedBox(height: 40),
         ],
       ),
     );

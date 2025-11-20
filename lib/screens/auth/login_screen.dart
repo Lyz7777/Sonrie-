@@ -60,14 +60,27 @@ class _LoginScreenState extends State<LoginScreen>
       return;
     }
 
+    setState(() => _isBusy = true);
     try {
-      await SupabaseService().client.auth.resetPasswordForEmail(email);
+      // Obtener la URL actual de la app
+      final currentUrl = Uri.base.toString();
+      final redirectUrl = currentUrl.replaceAll(RegExp(r'#.*'), '') + '#/reset-password';
+
+      debugPrint('📧 Enviando email de recuperación a: $email');
+      debugPrint('🔗 URL de redirección: $redirectUrl');
+
+      // Enviar email con redirección a la app
+      await SupabaseService().client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: redirectUrl,
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Se envió un link de recuperación a $email'),
+          content: Text('✅ Se envió un link de recuperación a $email\n\nRevisa tu correo y haz clic en el enlace.'),
           backgroundColor: Colors.green,
+          duration: const Duration(seconds: 5),
         ),
       );
     } catch (e) {
@@ -78,6 +91,8 @@ class _LoginScreenState extends State<LoginScreen>
           backgroundColor: Colors.red,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
     }
   }
 
@@ -145,15 +160,15 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         child: SafeArea(
           child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _buildLogo(),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 20),
                     _buildFormCard(),
                   ],
                 ),
@@ -183,12 +198,12 @@ class _LoginScreenState extends State<LoginScreen>
             builder: (context, scale, child) {
               return Transform.scale(
                 scale: scale,
-                child: Transform.rotate(
+                  child: Transform.rotate(
                   angle: 1.5708, // 90 grados en radianes
                   child: Text(
                     _isHappy ? ':)' : ':(',
                     style: TextStyle(
-                      fontSize: 100,
+                      fontSize: 60,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                       shadows: [
@@ -204,11 +219,11 @@ class _LoginScreenState extends State<LoginScreen>
               );
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           const Text(
             'Sonrie',
             style: TextStyle(
-              fontSize: 48,
+              fontSize: 32,
               fontWeight: FontWeight.w800,
               color: Colors.white,
               letterSpacing: 1,
@@ -221,11 +236,11 @@ class _LoginScreenState extends State<LoginScreen>
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             'App',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: Colors.white.withOpacity(0.9),
               letterSpacing: 2,
@@ -238,7 +253,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   Widget _buildFormCard() {
     return Container(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
@@ -258,24 +273,24 @@ class _LoginScreenState extends State<LoginScreen>
             const Text(
               'Bienvenido de vuelta',
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               'Ingresa tus credenciales para continuar',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 12,
                 color: Colors.grey[600],
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 16),
 
             // Email field
             _buildInputLabel('Email'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             TextFormField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
@@ -315,11 +330,11 @@ class _LoginScreenState extends State<LoginScreen>
                 fillColor: Colors.grey[50],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
 
             // Password field
             _buildInputLabel('Contraseña'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             TextFormField(
               controller: _passCtrl,
               obscureText: _obscure,
@@ -369,27 +384,31 @@ class _LoginScreenState extends State<LoginScreen>
                 fillColor: Colors.grey[50],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
 
             // Forgot password
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _onForgotPassword,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                ),
                 child: const Text(
                   '¿Olvidaste tu contraseña?',
                   style: TextStyle(
                     color: Color(0xFFFF9A56),
                     fontWeight: FontWeight.w600,
+                    fontSize: 12,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
 
             // Login button
             Container(
-              height: 56,
+              height: 48,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xFFFF9A56), Color(0xFFFF6B35)],
@@ -425,7 +444,7 @@ class _LoginScreenState extends State<LoginScreen>
                             'Entrar',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 18,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -433,23 +452,23 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
 
             // Divider
             Row(
               children: [
                 Expanded(child: Divider(color: Colors.grey[300])),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     'o continúa con',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 11),
                   ),
                 ),
                 Expanded(child: Divider(color: Colors.grey[300])),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
 
             // Register link
             Row(
@@ -457,7 +476,7 @@ class _LoginScreenState extends State<LoginScreen>
               children: [
                 Text(
                   '¿No tienes cuenta? ',
-                  style: TextStyle(color: Colors.grey[700]),
+                  style: TextStyle(color: Colors.grey[700], fontSize: 13),
                 ),
                 GestureDetector(
                   onTap: () => context.go('/register'),
@@ -466,6 +485,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: TextStyle(
                       color: Color(0xFFFF9A56),
                       fontWeight: FontWeight.bold,
+                      fontSize: 13,
                     ),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../services/app_header.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -17,47 +18,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 18),
-          ),
-        ),
-        title: const Text(
-          'Calendario',
-          style: TextStyle(
-            color: Colors.black87,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
+      appBar: const AppHeader(
+        title: 'Calendario',
+        showBackButton: true,
+        gradientColors: [
+          Color(0xFFB8A8D9), // Morado claro
+          Color(0xFF9B8BC4), // Morado medio
+        ],
       ),
+      backgroundColor: Colors.grey[50],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildCalendar(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             _buildSectionTitle('Mañana'),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             _buildTimeSection(
               icon: '☀️',
               period: '9:00 AM - 12:30 PM',
@@ -71,9 +49,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
               availableTimes: ['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM'],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             _buildSectionTitle('Tarde'),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             _buildTimeSection(
               icon: '🌤️',
               period: '12:00 PM - 13:30 PM',
@@ -87,9 +65,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ],
               availableTimes: ['12:00 PM', '12:30 PM', '13:00 PM', '13:30 PM'],
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
             _buildPracticeButton(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             const Center(
               child: Text(
                 'Más días para sonreír',
@@ -213,7 +191,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             child: Text(
               day,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Colors.grey[500],
               ),
@@ -279,8 +257,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
       crossAxisCount: 7,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
       children: days,
     );
   }
@@ -313,7 +291,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           child: Text(
             '$day',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               color: isOtherMonth
                   ? Colors.grey[300]
@@ -331,7 +309,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Text(
       title,
       style: const TextStyle(
-        fontSize: 20,
+        fontSize: 16,
         fontWeight: FontWeight.bold,
         color: Colors.black87,
       ),
@@ -345,10 +323,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     required List<String> availableTimes,
   }) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.06),
@@ -364,28 +342,28 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [
               Text(
                 icon,
-                style: const TextStyle(fontSize: 20),
+                style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(width: 8),
               Text(
                 period,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Colors.grey[700],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              childAspectRatio: 2.2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
+              childAspectRatio: 2.5,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
             ),
             itemCount: times.length,
             itemBuilder: (context, index) {
@@ -443,7 +421,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           child: Text(
             time,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: isSelected
                   ? Colors.white
@@ -498,13 +476,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
           },
           borderRadius: BorderRadius.circular(16),
           child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
+            padding: EdgeInsets.symmetric(vertical: 14),
             child: Center(
               child: Text(
                 'Practíca Ahora',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),

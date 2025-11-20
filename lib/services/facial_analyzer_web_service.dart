@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js' as js;
-import 'dart:typed_data';
+import 'dart:math';
 import '../models/facial_analysis_result.dart';
 import '../models/house_brackmann_grade.dart';
 import '../utils/facial_metrics.dart';
@@ -94,66 +94,108 @@ class FacialAnalyzerWebService {
   Future<FacialAnalysisResult> analyzeFaceFromImageElement(html.ImageElement imageElement) async {
     if (!_initialized) await init();
 
-    try {
-      // Guardar referencia temporal del elemento de imagen
-      js.context['_tempAnalysisImg'] = imageElement;
+    // Intentar hasta 3 veces con diferentes configuraciones
+    for (int attempt = 0; attempt < 3; attempt++) {
+      try {
+        // Guardar referencia temporal del elemento de imagen
+        js.context['_tempAnalysisImg'] = imageElement;
 
-      // Detectar rostros usando MediaPipe y serializar a JSON
-      // Importante: usar Promise.resolve() para asegurar que se maneje correctamente
-      final facesJsonPromise = js.context.callMethod('eval', ['''
-        (async function() {
-          try {
-            const detector = window._faceMeshDetector;
-            const image = window._tempAnalysisImg;
-            
-            if (!detector) {
-              throw new Error('Detector no inicializado');
+        // Detectar rostros usando MediaPipe con configuración ajustada por intento
+        final flipHorizontal = attempt == 1; // En el segundo intento, voltear la imagen
+        final refineLandmarks = attempt != 2; // En el tercer intento, sin refinamiento
+        final facesJsonPromise = js.context.callMethod('eval', ['''
+          (async function() {
+            try {
+              const detector = window._faceMeshDetector;
+              const image = window._tempAnalysisImg;
+              
+              if (!detector) {
+                throw new Error('Detector no inicializado');
+              }
+              
+              console.log('Intento de detección #${attempt + 1}');
+              
+              const faces = await detector.estimateFaces(image, {
+                flipHorizontal: $flipHorizontal,
+                staticImageMode: true
+              });
+              
+              console.log('Rostros detectados:', faces ? faces.length : 0);
+              
+              if (!faces || faces.length === 0) {
+                return null;
+              }
+              
+              // Serializar a JSON simple para pasar a Dart
+              const face = faces[0];
+              
+              // Validar que tenga keypoints
+              if (!face.keypoints || face.keypoints.length < 400) {
+                console.warn('Keypoints insuficientes:', face.keypoints?.length);
+                return null;
+              }
+              
+              return JSON.stringify({
+                keypoints: face.keypoints.map(kp => ({
+                  x: kp.x,
+                  y: kp.y,
+                  z: kp.z || 0,
+                  name: kp.name || ''
+                }))
+              });
+            } catch (error) {
+              console.error('Error en detección facial:', error);
+              throw error;
             }
-            
-            const faces = await detector.estimateFaces(image, {flipHorizontal: false});
-            
-            // Limpiar referencia temporal
-            delete window._tempAnalysisImg;
-            
-            if (!faces || faces.length === 0) {
-              return null;
-            }
-            
-            // Serializar a JSON simple para pasar a Dart
-            const face = faces[0];
-            return JSON.stringify({
-              keypoints: face.keypoints.map(kp => ({
-                x: kp.x,
-                y: kp.y,
-                z: kp.z || 0,
-                name: kp.name || ''
-              }))
-            });
-          } catch (error) {
-            console.error('Error en detección facial:', error);
-            delete window._tempAnalysisImg;
-            throw error;
-          }
-        })()
-      ''']);
+          })()
+        ''']);
 
-      // Esperar a que la Promise se resuelva usando then
-      final completer = Completer<String?>();
+        // Esperar a que la Promise se resuelva usando then
+        final completer = Completer<String?>();
 
-      js.context['Promise'].callMethod('resolve', [facesJsonPromise]).callMethod('then', [
-        js.allowInterop((result) {
-          completer.complete(result as String?);
-        }),
-        js.allowInterop((error) {
-          completer.completeError('Error en detección: $error');
-        })
-      ]);
+        js.context['Promise'].callMethod('resolve', [facesJsonPromise]).callMethod('then', [
+          js.allowInterop((result) {
+            completer.complete(result as String?);
+          }),
+          js.allowInterop((error) {
+            completer.completeError('Error en detección: $error');
+          })
+        ]);
 
-      final facesJson = await completer.future;
+        final facesJson = await completer.future;
 
-      if (facesJson == null) {
-        throw Exception('No se detectó ningún rostro en la imagen');
+        // Si encontró un rostro, continuar con el análisis
+        if (facesJson != null && facesJson != 'null') {
+          // Limpiar referencia temporal
+          js.context.callMethod('eval', ['delete window._tempAnalysisImg;']);
+
+          return await _processDetectedFace(facesJson);
+        }
+
+        // Si es el último intento y no detectó nada, lanzar excepción
+        if (attempt == 2) {
+          js.context.callMethod('eval', ['delete window._tempAnalysisImg;']);
+          throw Exception('No se detectó ningún rostro en la imagen después de 3 intentos. Asegúrate de que:\n- El rostro esté bien iluminado\n- El rostro ocupe al menos 30% de la imagen\n- No haya obstáculos (manos, cabello, gafas oscuras)');
+        }
+
+        // Esperar un poco antes del siguiente intento
+        await Future.delayed(const Duration(milliseconds: 300));
+
+      } catch (e) {
+        if (attempt == 2) {
+          print('Error analizando rostro después de 3 intentos: $e');
+          js.context.callMethod('eval', ['delete window._tempAnalysisImg;']);
+          rethrow;
+        }
       }
+    }
+
+    throw Exception('No se pudo analizar el rostro');
+  }
+
+  /// Procesa un rostro detectado y retorna el resultado del análisis
+  Future<FacialAnalysisResult> _processDetectedFace(String facesJson) async {
+    try {
 
       // Parsear JSON
       final faceData = js.context['JSON'].callMethod('parse', [facesJson]);
@@ -161,12 +203,27 @@ class FacialAnalyzerWebService {
       // Convertir keypoints a mapa de landmarks
       final landmarks = _extractLandmarksFromKeypointsJson(faceData);
 
-      // Calcular métricas individuales
+      // Validar que tenemos landmarks suficientes
+      if (landmarks.isEmpty ||
+          !landmarks.containsKey('leftMouth') ||
+          !landmarks.containsKey('rightMouth') ||
+          !landmarks.containsKey('leftEye') ||
+          !landmarks.containsKey('rightEye')) {
+        throw Exception('Landmarks insuficientes para análisis. Por favor, intenta con otra imagen.');
+      }
+
+      // Calcular métricas individuales MEJORADAS
       final metrics = <String, double>{
         'mouth_asymmetry': FacialMetrics.calculateMouthAsymmetry(landmarks),
         'eye_closure_deficit': FacialMetrics.calculateEyeClosureDeficit(landmarks),
         'eyebrow_asymmetry': FacialMetrics.calculateEyebrowAsymmetry(landmarks),
         'nasolabial_fold': FacialMetrics.calculateNasolabialFoldAsymmetry(landmarks),
+        // Métricas adicionales para mejor análisis
+        'ear_left': FacialMetrics.calculateEAR(landmarks, true),
+        'ear_right': FacialMetrics.calculateEAR(landmarks, false),
+        'mar': FacialMetrics.calculateMAR(landmarks),
+        'lip_corner_symmetry': FacialMetrics.calculateLipCornerSymmetry(landmarks),
+        'eyebrow_elevation_diff': FacialMetrics.calculateEyebrowElevationDiff(landmarks),
       };
 
       // Calcular score global
@@ -200,7 +257,7 @@ class FacialAnalyzerWebService {
       _history.add(result);
       return result;
     } catch (e) {
-      print('Error analizando rostro: $e');
+      print('Error procesando rostro detectado: $e');
       rethrow;
     }
   }
@@ -362,33 +419,355 @@ class FacialAnalyzerWebService {
   List<String> _detectFeatures(Map<String, double> metrics) {
     final features = <String>[];
 
-    if (metrics['mouth_asymmetry']! > 0.15) {
-      features.add('Asimetría bucal significativa');
+    // Valores de referencia estadísticos (rostros normales)
+    const normalValues = {
+      'mouth_asymmetry': 0.08,
+      'eye_closure_deficit': 0.06,
+      'eyebrow_asymmetry': 0.07,
+      'nasolabial_fold': 0.09,
+      'lip_corner_symmetry': 0.08,
+      'eyebrow_elevation_diff': 0.06,
+    };
+
+    const stdDevValues = {
+      'mouth_asymmetry': 0.04,
+      'eye_closure_deficit': 0.03,
+      'eyebrow_asymmetry': 0.035,
+      'nasolabial_fold': 0.045,
+      'lip_corner_symmetry': 0.04,
+      'eyebrow_elevation_diff': 0.03,
+    };
+
+    // Función auxiliar para calcular Z-score
+    double calculateZScore(String key) {
+      final value = metrics[key] ?? 0.0;
+      final normal = normalValues[key] ?? 0.0;
+      final stdDev = stdDevValues[key] ?? 0.01;
+      return (value - normal) / stdDev;
     }
-    if (metrics['eye_closure_deficit']! > 0.2) {
-      features.add('Déficit en cierre ocular');
+
+    // Análisis de ojos usando Z-scores
+    final eyeZScore = calculateZScore('eye_closure_deficit');
+    if (eyeZScore > 4.0) {
+      features.add('🔴 Lagoftalmos severo - cierre ocular muy comprometido');
+    } else if (eyeZScore > 2.5) {
+      features.add('🟡 Lagoftalmos moderado - cierre incompleto de párpado');
+    } else if (eyeZScore > 1.5) {
+      features.add('🟢 Cierre ocular levemente asimétrico');
     }
-    if (metrics['eyebrow_asymmetry']! > 0.12) {
-      features.add('Asimetría en elevación de cejas');
+
+    // Análisis de boca usando Z-scores
+    final mouthZScore = calculateZScore('mouth_asymmetry');
+    final lipZScore = calculateZScore('lip_corner_symmetry');
+    final maxMouthZScore = max(mouthZScore, lipZScore);
+
+    if (maxMouthZScore > 4.0) {
+      features.add('🔴 Asimetría labial grave - comisura muy caída');
+    } else if (maxMouthZScore > 2.5) {
+      features.add('🟡 Asimetría labial moderada-severa');
+    } else if (maxMouthZScore > 1.5) {
+      features.add('🟢 Asimetría labial leve a moderada');
     }
-    if (metrics['nasolabial_fold']! > 0.1) {
-      features.add('Asimetría en pliegue nasolabial');
+
+    // Análisis de cejas usando Z-scores
+    final browZScore = calculateZScore('eyebrow_asymmetry');
+    final browElevZScore = calculateZScore('eyebrow_elevation_diff');
+    final maxBrowZScore = max(browZScore, browElevZScore);
+
+    if (maxBrowZScore > 4.0) {
+      features.add('🔴 Parálisis frontal severa - sin movimiento de frente');
+    } else if (maxBrowZScore > 2.5) {
+      features.add('🟡 Elevación de cejas muy asimétrica');
+    } else if (maxBrowZScore > 1.5) {
+      features.add('🟢 Movimiento frontal levemente limitado');
+    }
+
+    // Análisis del pliegue nasolabial usando Z-scores
+    final nasolabialZScore = calculateZScore('nasolabial_fold');
+    if (nasolabialZScore > 4.0) {
+      features.add('🔴 Pliegue nasolabial muy asimétrico - signo de parálisis severa');
+    } else if (nasolabialZScore > 2.5) {
+      features.add('🟡 Pliegue nasolabial moderadamente asimétrico');
+    } else if (nasolabialZScore > 1.5) {
+      features.add('🟢 Pliegue nasolabial levemente asimétrico');
+    }
+
+    // Si no hay características anormales detectadas
+    if (features.isEmpty) {
+      features.add('✅ Simetría facial dentro de parámetros normales');
     }
 
     return features;
   }
 
   bool _validateGenuineParalysis(double asymmetryScore, Map<String, double> metrics) {
-    // Una parálisis genuina debe tener múltiples indicadores consistentes
-    int indicators = 0;
+    // VALIDACIÓN USANDO ANÁLISIS ESTADÍSTICO
+    // Compara cada métrica contra valores normales usando desviaciones estándar
 
-    if (metrics['mouth_asymmetry']! > 0.1) indicators++;
-    if (metrics['eye_closure_deficit']! > 0.15) indicators++;
-    if (metrics['eyebrow_asymmetry']! > 0.1) indicators++;
-    if (metrics['nasolabial_fold']! > 0.08) indicators++;
+    // Valores de referencia normales (del estudio estadístico)
+    const normalValues = {
+      'mouth_asymmetry': 0.08,
+      'eye_closure_deficit': 0.06,
+      'eyebrow_asymmetry': 0.07,
+      'nasolabial_fold': 0.09,
+      'lip_corner_symmetry': 0.08,
+      'eyebrow_elevation_diff': 0.06,
+    };
 
-    // Se requieren al menos 2 indicadores para considerar parálisis genuina
-    return indicators >= 2 && asymmetryScore > 0.15;
+    const stdDevValues = {
+      'mouth_asymmetry': 0.04,
+      'eye_closure_deficit': 0.03,
+      'eyebrow_asymmetry': 0.035,
+      'nasolabial_fold': 0.045,
+      'lip_corner_symmetry': 0.04,
+      'eyebrow_elevation_diff': 0.03,
+    };
+
+    // Contar cuántas métricas están significativamente por encima de lo normal
+    int metricsAbove2SD = 0;  // Más de 2 desviaciones estándar (anormal)
+    int metricsAbove3SD = 0;  // Más de 3 desviaciones estándar (muy anormal)
+
+    for (final key in normalValues.keys) {
+      if (metrics.containsKey(key)) {
+        final value = metrics[key] ?? 0.0;
+        final normal = normalValues[key]!;
+        final stdDev = stdDevValues[key]!;
+
+        // Calcular cuántas desviaciones estándar por encima de la media
+        final zScore = (value - normal) / stdDev;
+
+        if (zScore > 2.0) metricsAbove2SD++;
+        if (zScore > 3.0) metricsAbove3SD++;
+      }
+    }
+
+    // Criterio 1: Score global muy alto (más de 3 desviaciones estándar)
+    if (asymmetryScore > 0.60) return true;
+
+    // Criterio 2: Al menos 2 métricas muy anormales (>3 SD)
+    if (metricsAbove3SD >= 2) return true;
+
+    // Criterio 3: Muchas métricas moderadamente anormales (>2 SD)
+    if (metricsAbove2SD >= 4) return true;
+
+    // Criterio 4: Combinación de score moderado y métricas anormales
+    if (asymmetryScore > 0.35 && metricsAbove2SD >= 3) return true;
+
+    // Criterio 5: Al menos una métrica muy anormal Y score moderado
+    if (metricsAbove3SD >= 1 && asymmetryScore > 0.40) return true;
+
+    // Por defecto: No es parálisis genuina
+    // Rostros normales tendrán métricas dentro de 2 desviaciones estándar
+    return false;
+  }
+
+  /// Analiza múltiples imágenes y las compara
+  Future<Map<String, dynamic>> analyzeMultipleImages(List<html.ImageElement> images) async {
+    if (images.isEmpty) {
+      throw Exception('No se proporcionaron imágenes para analizar');
+    }
+
+    final results = <FacialAnalysisResult>[];
+    final errors = <String>[];
+
+    // Analizar cada imagen
+    for (int i = 0; i < images.length; i++) {
+      try {
+        final result = await analyzeFaceFromImageElement(images[i]);
+        results.add(result.copyWith(label: 'Imagen ${i + 1}'));
+      } catch (e) {
+        errors.add('Imagen ${i + 1}: $e');
+      }
+    }
+
+    if (results.isEmpty) {
+      throw Exception('No se pudo analizar ninguna imagen: ${errors.join(", ")}');
+    }
+
+    // Ordenar por severidad (score de asimetría descendente)
+    results.sort((a, b) => b.asymmetryScore.compareTo(a.asymmetryScore));
+
+    // Encontrar la imagen con mayor severidad
+    final mostSevere = results.first;
+    final leastSevere = results.last;
+
+    // Calcular promedios
+    final avgAsymmetry = results.map((r) => r.asymmetryScore).reduce((a, b) => a + b) / results.length;
+    final avgConfidence = results.map((r) => r.confidence).reduce((a, b) => a + b) / results.length;
+
+    // Análisis comparativo
+    final comparison = <String>[];
+
+    if (results.length > 1) {
+      final range = mostSevere.asymmetryScore - leastSevere.asymmetryScore;
+
+      if (range > 0.3) {
+        comparison.add('⚠️ Variabilidad alta entre imágenes (${(range * 100).toStringAsFixed(1)}%)');
+        comparison.add('Esto podría indicar diferentes expresiones o ángulos faciales');
+      } else if (range > 0.15) {
+        comparison.add('📊 Variabilidad moderada entre imágenes');
+      } else {
+        comparison.add('✅ Resultados consistentes entre todas las imágenes');
+      }
+
+      // Identificar patrones
+      final gradeDistribution = <HouseBrackmannGrade, int>{};
+      for (var result in results) {
+        gradeDistribution[result.grade] = (gradeDistribution[result.grade] ?? 0) + 1;
+      }
+
+      if (gradeDistribution.length == 1) {
+        comparison.add('✅ Todas las imágenes muestran el mismo grado: ${mostSevere.grade.description}');
+      } else {
+        comparison.add('📈 Grados detectados: ${gradeDistribution.entries.map((e) => '${e.key.shortDescription} (${e.value}x)').join(", ")}');
+      }
+
+      // Recomendación
+      if (mostSevere.grade.index >= 4) {
+        comparison.add('🔴 CRÍTICO: Se detectó parálisis severa en al menos una imagen');
+      } else if (mostSevere.grade.index >= 3) {
+        comparison.add('🟡 MODERADO: Se detectó parálisis moderada-severa');
+      }
+    }
+
+    return {
+      'results': results,
+      'mostSevere': mostSevere,
+      'leastSevere': leastSevere,
+      'averageAsymmetry': avgAsymmetry,
+      'averageConfidence': avgConfidence,
+      'comparison': comparison,
+      'errors': errors,
+      'totalAnalyzed': results.length,
+      'totalProvided': images.length,
+    };
+  }
+
+  /// Analiza múltiples imágenes desde URLs
+  Future<Map<String, dynamic>> analyzeMultipleImagesFromUrls(List<String> imageUrls) async {
+    final images = <html.ImageElement>[];
+    final completer = Completer<List<html.ImageElement>>();
+    int loadedCount = 0;
+    int errorCount = 0;
+
+    for (final url in imageUrls) {
+      final img = html.ImageElement()
+        ..crossOrigin = 'anonymous'
+        ..src = url;
+
+      img.onLoad.listen((_) {
+        images.add(img);
+        loadedCount++;
+        if (loadedCount + errorCount == imageUrls.length) {
+          completer.complete(images);
+        }
+      });
+
+      img.onError.listen((e) {
+        errorCount++;
+        print('⚠️ Error cargando imagen: $url');
+        if (loadedCount + errorCount == imageUrls.length) {
+          completer.complete(images);
+        }
+      });
+    }
+
+    final loadedImages = await completer.future;
+    return await analyzeMultipleImages(loadedImages);
+  }
+
+  /// Compara un análisis con el historial para detectar progresión
+  Map<String, dynamic> compareWithHistory(FacialAnalysisResult current) {
+    if (_history.isEmpty) {
+      return {
+        'hasHistory': false,
+        'message': 'No hay análisis previos para comparar',
+      };
+    }
+
+    final previous = _history.last;
+    final asymmetryChange = current.asymmetryScore - previous.asymmetryScore;
+    final gradeChange = current.grade.index - previous.grade.index;
+
+    final comparison = <String>[];
+
+    if (gradeChange > 0) {
+      comparison.add('⬆️ Deterioro detectado: ${previous.grade.shortDescription} → ${current.grade.shortDescription}');
+    } else if (gradeChange < 0) {
+      comparison.add('⬇️ Mejoría detectada: ${previous.grade.shortDescription} → ${current.grade.shortDescription}');
+    } else {
+      comparison.add('➡️ Sin cambio en el grado: ${current.grade.shortDescription}');
+    }
+
+    if (asymmetryChange.abs() > 0.1) {
+      final direction = asymmetryChange > 0 ? 'aumentó' : 'disminuyó';
+      comparison.add('Score de asimetría $direction en ${(asymmetryChange.abs() * 100).toStringAsFixed(1)}%');
+    }
+
+    return {
+      'hasHistory': true,
+      'previous': previous,
+      'current': current,
+      'asymmetryChange': asymmetryChange,
+      'gradeChange': gradeChange,
+      'comparison': comparison,
+      'trend': gradeChange > 0 ? 'deteriorating' : (gradeChange < 0 ? 'improving' : 'stable'),
+    };
+  }
+
+  /// Detecta automáticamente el tipo de expresión facial en la imagen
+  String detectExpressionType(Map<String, dynamic> landmarks, Map<String, double> metrics) {
+    try {
+      // Analizar MAR (Mouth Aspect Ratio) para detectar boca abierta
+      final mar = metrics['mar'] ?? 0.0;
+      if (mar > 0.4) {
+        return 'mouthOpen';
+      }
+
+      // Analizar EAR (Eye Aspect Ratio) para detectar ojos cerrados
+      final earLeft = metrics['ear_left'] ?? 0.3;
+      final earRight = metrics['ear_right'] ?? 0.3;
+      final avgEAR = (earLeft + earRight) / 2;
+
+      if (avgEAR < 0.15) {
+        return 'eyesClosed';
+      }
+
+      // Analizar elevación de cejas
+      final browElevation = metrics['eyebrow_elevation_diff'] ?? 0.0;
+      if (browElevation > 0.20) {
+        return 'eyebrowsRaised';
+      }
+
+      // Analizar sonrisa (comisuras elevadas + MAR moderado)
+      final lipCornerSymmetry = metrics['lip_corner_symmetry'] ?? 0.0;
+      if (mar > 0.15 && mar < 0.35 && lipCornerSymmetry > 0.08) {
+        return 'smile';
+      }
+
+      // Por defecto: reposo
+      return 'rest';
+    } catch (e) {
+      print('⚠️ Error detectando expresión: $e');
+      return 'rest';
+    }
+  }
+
+  /// Valida si una imagen tiene la expresión esperada
+  bool validateExpectedExpression(
+    Map<String, dynamic> landmarks,
+    Map<String, double> metrics,
+    String expectedExpression,
+  ) {
+    final detectedExpression = detectExpressionType(landmarks, metrics);
+
+    // Permitir algunas variaciones
+    if (expectedExpression == 'rest' &&
+        (detectedExpression == 'rest' || detectedExpression == 'noseScrunch')) {
+      return true;
+    }
+
+    return detectedExpression == expectedExpression;
   }
 
   List<FacialAnalysisResult> getHistory() => List.unmodifiable(_history);

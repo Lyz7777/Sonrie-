@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/dataset_manager_service.dart';
+import '../services/app_header.dart';
 
 /// Pantalla para gestionar datasets de entrenamiento de parálisis facial
 class DatasetManagerScreen extends StatefulWidget {
@@ -25,6 +26,14 @@ class _DatasetManagerScreenState extends State<DatasetManagerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const AppHeader(
+        title: 'Gestor de Dataset',
+        showBackButton: true,
+        gradientColors: [
+          Color(0xFFB8A8D9), // Morado claro
+          Color(0xFF9B8BC4), // Morado medio
+        ],
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -37,59 +46,58 @@ class _DatasetManagerScreenState extends State<DatasetManagerScreen> {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFB8A8D9).withValues(alpha: 0.3),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.dataset_outlined,
-                        color: Color(0xFFB8A8D9),
-                        size: 35,
-                      ),
+        child: Column(
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFB8A8D9).withValues(alpha: 0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Gestor de Dataset',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7B68A8),
-                        letterSpacing: 0.5,
-                      ),
+                    child: const Icon(
+                      Icons.dataset_outlined,
+                      color: Color(0xFFB8A8D9),
+                      size: 35,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Recopila imágenes reales para entrenamiento',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: const Color(0xFF7B68A8).withValues(alpha: 0.7),
-                        fontWeight: FontWeight.w400,
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Gestor de Dataset',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF7B68A8),
+                      letterSpacing: 0.5,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Recopila imágenes reales para entrenamiento',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: const Color(0xFF7B68A8).withValues(alpha: 0.7),
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
               ),
+            ),
 
-              // Content
-              Expanded(
+            // Content
+            Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
@@ -158,7 +166,6 @@ class _DatasetManagerScreenState extends State<DatasetManagerScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 

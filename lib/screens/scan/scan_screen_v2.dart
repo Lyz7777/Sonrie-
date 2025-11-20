@@ -248,162 +248,367 @@ class _ScanScreenV2State extends State<ScanScreenV2>
     final ready = _controller != null && _controller!.value.isInitialized;
 
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          if (!ready)
-            Center(
-              child: CircularProgressIndicator(color: Colors.purple[300]),
-            )
-          else
-            Positioned.fill(child: CameraPreview(_controller!)),
+      backgroundColor: const Color(0xFF1a1a2e),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'Análisis Facial',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: _buildWideLayout(ready), // Siempre usar diseño de dos columnas
+      ),
+    );
+  }
 
-          // Overlay morado
-          Positioned.fill(
+  Widget _buildWideLayout(bool ready) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ========== COLUMNA IZQUIERDA - CÁMARA ==========
+          Expanded(
+            flex: 6,
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.purple.withOpacity(0.3),
-                    Colors.transparent,
-                    Colors.purple.withOpacity(0.3),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.purple.withValues(alpha: 0.4),
+                    blurRadius: 30,
+                    spreadRadius: 3,
+                  ),
+                ],
               ),
-            ),
-          ),
-
-          // Carita arriba
-          Positioned(
-            top: 60,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Text(':)',
-                  style: TextStyle(
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white.withOpacity(0.9),
-                  )),
-            ),
-          ),
-
-          // Marco + malla
-          Positioned.fill(
-            child: Center(
-              child: SizedBox(
-                width: 280,
-                height: 380,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 240,
-                        height: 340,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.7),
-                            width: 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: AspectRatio(
+                  aspectRatio: 3 / 2.5, // Proporción ajustada para ver mejor el rostro
+                  child: Stack(
+                    children: [
+                      if (!ready)
+                        const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircularProgressIndicator(color: Colors.purple),
+                              SizedBox(height: 16),
+                              Text(
+                                'Iniciando cámara...',
+                                style: TextStyle(color: Colors.white70, fontSize: 18),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Positioned.fill(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            child: SizedBox(
+                              width: _controller!.value.previewSize?.height ?? 1,
+                              height: _controller!.value.previewSize?.width ?? 1,
+                              child: CameraPreview(_controller!),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    Positioned(left: 0, top: 0, child: _buildCorner(top: true, left: true)),
-                    Positioned(right: 0, top: 0, child: _buildCorner(top: true, left: false)),
-                    Positioned(left: 0, bottom: 0, child: _buildCorner(top: false, left: true)),
-                    Positioned(right: 0, bottom: 0, child: _buildCorner(top: false, left: false)),
 
-                    Center(child: CustomPaint(size: const Size(200, 260), painter: FaceMeshPainter())),
-                  ],
-                ),
-              ),
-            ),
-          ),
+                      // Guía de simetría facial mejorada
+                      if (ready)
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: FaceGuidelinePainter(),
+                          ),
+                        ),
+                      // Instrucción en la cámara
+                      if (ready)
+                        Positioned(
+                          top: 24,
+                          left: 24,
+                          right: 24,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.purple.withValues(alpha: 0.6),
+                                width: 2,
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.face_retouching_natural, color: Colors.purple, size: 28),
+                                SizedBox(width: 12),
+                                Text(
+                                  'Centra tu rostro en el óvalo de guía',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
 
-          // Texto + barra
-          Positioned(
-            bottom: 180,
-            left: 0,
-            right: 0,
-            child: Column(
-              children: [
-                const Text(
-                  'ESCANÉA TU ROSTRO',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold,
-                    color: Colors.white, letterSpacing: 1.5),
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 60),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: _busy ? null : 0.0,
-                      backgroundColor: Colors.white.withOpacity(0.3),
-                      valueColor: const AlwaysStoppedAnimation(Colors.white),
-                      minHeight: 8,
-                    ),
+                      // Indicador de información
+                      if (ready && !_busy)
+                        Positioned(
+                          bottom: 24,
+                          left: 24,
+                          right: 24,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.cyan.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.white, size: 20),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Mantén tu cabeza recta y mira al frente',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                      // Indicador de análisis en progreso
+                      if (_busy)
+                        Positioned(
+                          bottom: 24,
+                          left: 24,
+                          right: 24,
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: Colors.purple.withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.purple.withValues(alpha: 0.5),
+                                  blurRadius: 15,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  ),
+                                ),
+                                SizedBox(width: 16),
+                                Text(
+                                  'Analizando tu rostro...',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          // Botones
-          Positioned(
-            bottom: 40,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildActionButton(
-                      onPressed: _busy || !ready ? null : _captureAndAnalyze,
-                      icon: _busy ? null : Icons.analytics_outlined,
-                      label: 'Analizar',
-                      isPrimary: true,
-                      isLoading: _busy,
-                    ),
-                    if (_lastShotBytes != null)
-                      _buildActionButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _showResultSheet(
-                                  imageBytes: _lastShotBytes!,
-                                  score: 0.0,
-                                  features: const {},
-                                ),
-                        icon: Icons.history,
-                        label: 'Último',
-                        isPrimary: false,
-                        isLoading: false,
-                      ),
-                  ],
-                ),
               ),
             ),
           ),
 
-          // Cerrar
-          Positioned(
-            top: 50,
-            right: 20,
-            child: SafeArea(
-              child: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+          const SizedBox(width: 24),
+
+          // Columna derecha - Controles
+          Expanded(
+            flex: 2,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2a2a3e),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Icono y título
+                  const Icon(
+                    Icons.analytics_rounded,
+                    size: 64,
+                    color: Colors.purple,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Análisis Facial',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Sistema de detección de parálisis',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Botón Capturar
+                  _buildControlButton(
+                    onPressed: _busy || !ready ? null : _captureAndAnalyze,
+                    icon: Icons.camera_alt,
+                    label: 'Capturar',
+                    color: Colors.purple,
+                    isLoading: _busy,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Botón Subir Imagen
+                  _buildControlButton(
+                    onPressed: _busy ? null : _uploadImage,
+                    icon: Icons.upload_file,
+                    label: 'Subir Imagen',
+                    color: Colors.blue,
+                    isLoading: false,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Botón Gestionar Dataset
+                  _buildControlButton(
+                    onPressed: () => context.push('/dataset-manager'),
+                    icon: Icons.dataset,
+                    label: 'Dataset',
+                    color: Colors.teal,
+                    isLoading: false,
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Información
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.lightbulb_outline, color: Colors.amber, size: 24),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Tip: Buena iluminación mejora el análisis',
+                            style: TextStyle(
+                              color: Colors.amber,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+
+  Widget _buildControlButton({
+    required VoidCallback? onPressed,
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool isLoading,
+  }) {
+    return SizedBox(
+      height: 56,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          disabledBackgroundColor: Colors.grey[800],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 6,
+          shadowColor: color.withOpacity(0.5),
+        ),
+        child: isLoading
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 24),
+                  const SizedBox(width: 12),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Future<void> _uploadImage() async {
+    // Implementar lógica de subir imagen
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Función de subir imagen en desarrollo'),
+        backgroundColor: Colors.blue,
       ),
     );
   }
@@ -471,6 +676,107 @@ class _ScanScreenV2State extends State<ScanScreenV2>
   }
 }
 
+// Pintor de guía facial con simetría
+class FaceGuidelinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centerX = size.width / 2;
+    final centerY = size.height / 2;
+
+    // Línea vertical central (simetría)
+    final centerLinePaint = Paint()
+      ..color = Colors.cyan.withOpacity(0.7)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(centerX, size.height * 0.2),
+      Offset(centerX, size.height * 0.8),
+      centerLinePaint,
+    );
+
+    // Líneas horizontales de guía
+    final guidePaint = Paint()
+      ..color = Colors.white.withOpacity(0.4)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    // Línea de ojos
+    canvas.drawLine(
+      Offset(size.width * 0.2, size.height * 0.35),
+      Offset(size.width * 0.8, size.height * 0.35),
+      guidePaint,
+    );
+
+    // Línea de nariz
+    canvas.drawLine(
+      Offset(size.width * 0.3, size.height * 0.5),
+      Offset(size.width * 0.7, size.height * 0.5),
+      guidePaint,
+    );
+
+    // Línea de boca
+    canvas.drawLine(
+      Offset(size.width * 0.25, size.height * 0.65),
+      Offset(size.width * 0.75, size.height * 0.65),
+      guidePaint,
+    );
+
+    // Óvalo facial
+    final ovalPaint = Paint()
+      ..color = Colors.purple.withOpacity(0.5)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(centerX, centerY),
+        width: size.width * 0.65,
+        height: size.height * 0.75,
+      ),
+      ovalPaint,
+    );
+
+    // Puntos de referencia (ojos, nariz, boca)
+    final pointPaint = Paint()
+      ..color = Colors.white.withOpacity(0.8)
+      ..style = PaintingStyle.fill;
+
+    // Ojos
+    canvas.drawCircle(Offset(size.width * 0.35, size.height * 0.35), 4, pointPaint);
+    canvas.drawCircle(Offset(size.width * 0.65, size.height * 0.35), 4, pointPaint);
+
+    // Nariz
+    canvas.drawCircle(Offset(centerX, size.height * 0.5), 4, pointPaint);
+
+    // Boca
+    canvas.drawCircle(Offset(size.width * 0.4, size.height * 0.65), 3, pointPaint);
+    canvas.drawCircle(Offset(size.width * 0.6, size.height * 0.65), 3, pointPaint);
+
+    // Texto de instrucción
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: 'Alinea tu rostro con la guía',
+        style: TextStyle(
+          color: Colors.white.withOpacity(0.8),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(
+      canvas,
+      Offset(centerX - textPainter.width / 2, size.height * 0.88),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// Mantenemos el antiguo para compatibilidad
 class FaceMeshPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

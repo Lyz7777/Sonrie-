@@ -21,7 +21,7 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF4E6), // Naranja muy clarito
+      backgroundColor: const Color(0xFFD1FAFF), // muy clarito
       body: SafeArea(
         child: Column(
           children: [
@@ -31,15 +31,15 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color(0xFFFFB347), // Naranja claro
-                    Color(0xFFFF9A56), // Naranja medio
+                    Color(0xFF3AB8C3), //claro
+                    Color(0xFF1B9CA8), //medio
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0xFFFF9A56),
+                    color: Color(0xFF1B9CA8),
                     blurRadius: 10,
                     offset: Offset(0, 2),
                   ),
@@ -50,7 +50,7 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                   // Botón de regresar
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => context.go('/login'),
                     tooltip: 'Regresar',
                   ),
                   const SizedBox(width: 8),
@@ -139,10 +139,10 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF9A56).withOpacity(0.1),
+                              color: const Color(0xFF1B9CA8).withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: const Color(0xFFFF9A56).withOpacity(0.3),
+                                color: const Color(0xFF1B9CA8).withOpacity(0.3),
                               ),
                             ),
                             child: Text(
@@ -207,13 +207,13 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
                   child: ElevatedButton(
                     onPressed: _accepts ? _onContinue : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF9A56),
+                      backgroundColor: const Color(0xFF1B9CA8),
                       disabledBackgroundColor: Colors.grey[300],
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: _accepts ? 4 : 0,
-                      shadowColor: const Color(0xFFFF6B35).withOpacity(0.3),
+                      shadowColor: const Color(0xFF166A75).withOpacity(0.3),
                     ),
                     child: Text(
                       'Continuar',
@@ -277,7 +277,7 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFFFF6B35),
+              color: const Color(0xFF166A75),
               height: 1.4,
             ),
           ),
@@ -306,13 +306,13 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: value ? const Color(0xFFFF9A56) : Colors.grey[300]!,
+          color: value ? const Color(0xFF1B9CA8) : Colors.grey[300]!,
           width: value ? 2 : 1,
         ),
         boxShadow: [
           if (value)
             BoxShadow(
-              color: const Color(0xFFFF9A56).withOpacity(0.1),
+              color: const Color(0xFF1B9CA8).withOpacity(0.1),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -326,7 +326,7 @@ class _ConsentScreenV2State extends State<ConsentScreenV2> {
             child: Checkbox(
               value: value,
               onChanged: onChanged,
-              activeColor: const Color(0xFFFF9A56),
+              activeColor: const Color(0xFF1B9CA8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4),
               ),

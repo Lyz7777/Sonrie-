@@ -7,12 +7,14 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool showBackButton;
   final VoidCallback? onBack;
+  final List<Color>? gradientColors; // Colores personalizados del gradiente
 
   const AppHeader({
     super.key,
     required this.title,
     this.showBackButton = true,
     this.onBack,
+    this.gradientColors,
   });
 
   @override
@@ -24,22 +26,25 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     final user = supabase.auth.currentUser;
     final userEmail = user?.email ?? 'Usuario';
 
+    // Colores por defecto (morado/lila) si no se especifican otros
+    final colors = gradientColors ?? [
+      const Color(0xFFB8A8D9), // Morado claro
+      const Color(0xFF9B8BC4), // Morado medio
+    ];
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            Color(0xFFFFB347), // Naranja claro
-            Color(0xFFFF9A56), // Naranja medio
-          ],
+          colors: colors,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0xFFFF9A56),
+            color: colors[0].withValues(alpha: 0.3),
             blurRadius: 10,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -51,7 +56,26 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             if (showBackButton)
               IconButton(
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: onBack ?? () => Navigator.of(context).pop(),
+                onPressed: onBack ?? () {
+                  // Intentar usar el historial del navegador primero
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    // Si no hay historial, determinar a dónde ir según la ruta actual
+                    final currentPath = GoRouterState.of(context).uri.path;
+
+                    if (currentPath == '/history-choice') {
+                      context.go('/consent'); // History choice → Consent
+                    } else if (currentPath == '/history') {
+                      context.go('/history-choice'); // Crear historia → History choice
+                    } else if (currentPath == '/scan') {
+                      context.go('/history-choice'); // Scanner → History choice
+                    } else {
+                      // Por defecto, ir a consent
+                      context.go('/consent');
+                    }
+                  }
+                },
                 tooltip: 'Regresar',
               ),
 

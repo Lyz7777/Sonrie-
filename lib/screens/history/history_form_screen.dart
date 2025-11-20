@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sonrie_app/screens/services/supabase_service.dart';
+import 'package:sonrie_app/screens/services/app_header.dart';
 
 class HistoryFormScreen extends StatefulWidget {
   const HistoryFormScreen({super.key});
@@ -36,6 +37,14 @@ class _HistoryFormScreenState extends State<HistoryFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const AppHeader(
+        title: 'Historia Clínica',
+        showBackButton: true,
+        gradientColors: [
+          Color(0xFFB8A8D9), // Morado claro
+          Color(0xFF9B8BC4), // Morado medio
+        ],
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(

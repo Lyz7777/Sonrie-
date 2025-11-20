@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/facial_analyzer_web_service.dart';
 import '../../services/dataset_manager_service.dart';
+import '../services/app_header.dart';
 
 class ScanScreenWeb extends StatefulWidget {
   const ScanScreenWeb({super.key});
@@ -211,6 +212,10 @@ class _ScanScreenWebState extends State<ScanScreenWeb> {
     }
   }
 
+  Future<void> _uploadImage() async {
+    await _uploadFromComputer();
+  }
+
   @override
   void dispose() {
     _stopCamera();
@@ -235,50 +240,449 @@ class _ScanScreenWebState extends State<ScanScreenWeb> {
         child: SafeArea(
           child: Column(
             children: [
-              // Header
-              _buildHeader(),
-
-              // Camera Preview o Placeholder
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: const Color(0xFFD4C5E8),
-                      width: 3,
+              // Header superior
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Color(0xFF7B68A8)),
+                      onPressed: () => context.pop(),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(21),
-                    child: _cameraActive
-                        ? HtmlElementView(viewType: 'video-element')
-                        : _buildPlaceholder(),
-                  ),
+                    const Expanded(
+                      child: Text(
+                        'Análisis Facial',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF7B68A8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
                 ),
               ),
 
-              // Status Message
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  _statusMessage,
-                  style: TextStyle(
-                    color: const Color(0xFF7B68A8).withValues(alpha: 0.8),
-                    fontSize: 14,
+              // Contenido principal a dos columnas
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ========== COLUMNA IZQUIERDA - CÁMARA ==========
+                      Expanded(
+                        flex: 6,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: const Color(0xFFD4C5E8),
+                              width: 3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFB8A8D9).withValues(alpha: 0.3),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Stack(
+                              children: [
+                                // Vista de cámara o placeholder
+                                if (_cameraActive)
+                                  const Positioned.fill(
+                                    child: HtmlElementView(viewType: 'video-element'),
+                                  )
+                                else
+                                  _buildPlaceholder(),
+
+                                // Guías faciales
+                                if (_cameraActive)
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: FaceGuidelinePainter(),
+                                    ),
+                                  ),
+
+                                // Instrucción superior
+                                Positioned(
+                                  top: 24,
+                                  left: 24,
+                                  right: 24,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.7),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Colors.purple.withValues(alpha: 0.6),
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.face_retouching_natural,
+                                          color: Colors.purple,
+                                          size: 28,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          _cameraActive
+                                              ? 'Centra tu rostro en el óvalo'
+                                              : 'Inicia la cámara o sube una imagen',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+
+                                // Indicador de análisis
+                                if (_isAnalyzing)
+                                  Positioned(
+                                    bottom: 24,
+                                    left: 24,
+                                    right: 24,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(18),
+                                      decoration: BoxDecoration(
+                                        color: Colors.purple.withValues(alpha: 0.95),
+                                        borderRadius: BorderRadius.circular(18),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.purple.withValues(alpha: 0.5),
+                                            blurRadius: 15,
+                                            spreadRadius: 2,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 3,
+                                            ),
+                                          ),
+                                          SizedBox(width: 16),
+                                          Text(
+                                            'Analizando tu rostro...',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+
+                                // Mensaje de estado inferior
+                                if (!_isAnalyzing)
+                                  Positioned(
+                                    bottom: 24,
+                                    left: 24,
+                                    right: 24,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.cyan.withValues(alpha: 0.85),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.info_outline,
+                                            color: Colors.white,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              _statusMessage,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 24),
+
+                      // ========== COLUMNA DERECHA - CONTROLES ==========
+                      Expanded(
+                        flex: 2,
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: const Color(0xFFD4C5E8),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    const Color(0xFFB8A8D9).withValues(alpha: 0.2),
+                                blurRadius: 15,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Icono y título
+                              Container(
+                                width: 70,
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF5F0FF),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFFD4C5E8),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.face_retouching_natural,
+                                  size: 35,
+                                  color: Color(0xFFB8A8D9),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Análisis Facial',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Color(0xFF7B68A8),
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Captura o sube una imagen de tu rostro',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: const Color(0xFF7B68A8)
+                                      .withValues(alpha: 0.7),
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 28),
+
+                              // Botón Iniciar/Detener Cámara
+                              _buildGradientButton(
+                                onPressed: _isAnalyzing
+                                    ? null
+                                    : (_cameraActive
+                                        ? _stopCamera
+                                        : _startCamera),
+                                icon: _cameraActive
+                                    ? Icons.videocam_off
+                                    : Icons.videocam,
+                                label: _cameraActive
+                                    ? 'Detener Cámara'
+                                    : 'Iniciar Cámara',
+                                colors: _cameraActive
+                                    ? [
+                                        const Color(0xFFE57373),
+                                        const Color(0xFFEF5350),
+                                      ]
+                                    : [
+                                        const Color(0xFF81C784),
+                                        const Color(0xFF66BB6A),
+                                      ],
+                                isLoading: false,
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Botón Capturar
+                              _buildGradientButton(
+                                onPressed: _isAnalyzing || !_cameraActive
+                                    ? null
+                                    : _captureFromCamera,
+                                icon: Icons.camera_alt,
+                                label: 'Capturar',
+                                colors: const [
+                                  Color(0xFFB8A8D9),
+                                  Color(0xFF9B8BC4),
+                                ],
+                                isLoading: _isAnalyzing,
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Botón Subir Imagen
+                              _buildGradientButton(
+                                onPressed:
+                                    _isAnalyzing ? null : _uploadImage,
+                                icon: Icons.upload_file,
+                                label: 'Subir Imagen',
+                                colors: const [
+                                  Color(0xFF90CAF9),
+                                  Color(0xFF64B5F6),
+                                ],
+                                isLoading: false,
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Botón Dataset
+                              _buildGradientButton(
+                                onPressed: () =>
+                                    context.push('/dataset-manager'),
+                                icon: Icons.dataset,
+                                label: 'Gestionar Dataset',
+                                colors: const [
+                                  Color(0xFF80CBC4),
+                                  Color(0xFF4DB6AC),
+                                ],
+                                isLoading: false,
+                              ),
+
+                              const SizedBox(height: 28),
+
+                              // Tip informativo
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF9E6),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFFFE082),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.lightbulb_outline,
+                                      color: Colors.amber[700],
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Tip: Buena iluminación mejora la precisión',
+                                        style: TextStyle(
+                                          color: Colors.amber[900],
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  textAlign: TextAlign.center,
                 ),
               ),
-
-              const SizedBox(height: 20),
-
-              // Action Buttons
-              _buildActionButtons(),
-
-              const SizedBox(height: 24),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGradientButton({
+    required VoidCallback? onPressed,
+    required IconData icon,
+    required String label,
+    required List<Color> colors,
+    required bool isLoading,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 54,
+          decoration: BoxDecoration(
+            gradient: onPressed == null
+                ? LinearGradient(
+                    colors: [Colors.grey[300]!, Colors.grey[400]!],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : LinearGradient(
+                    colors: colors,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: onPressed != null
+                ? [
+                    BoxShadow(
+                      color: colors[0].withValues(alpha: 0.4),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : [],
+          ),
+          child: Center(
+            child: isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation(Colors.white),
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 22, color: Colors.white),
+                      const SizedBox(width: 10),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -475,5 +879,87 @@ class _ScanScreenWebState extends State<ScanScreenWeb> {
       ),
     );
   }
+}
+
+// Pintor de guía facial con simetría
+class FaceGuidelinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centerX = size.width / 2;
+    final centerY = size.height / 2;
+
+    // Línea vertical central (simetría)
+    final centerLinePaint = Paint()
+      ..color = Colors.cyan.withOpacity(0.7)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(centerX, size.height * 0.2),
+      Offset(centerX, size.height * 0.8),
+      centerLinePaint,
+    );
+
+    // Líneas horizontales de guía
+    final guidePaint = Paint()
+      ..color = Colors.white.withOpacity(0.4)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    // Línea de ojos
+    canvas.drawLine(
+      Offset(size.width * 0.2, size.height * 0.35),
+      Offset(size.width * 0.8, size.height * 0.35),
+      guidePaint,
+    );
+
+    // Línea de nariz
+    canvas.drawLine(
+      Offset(size.width * 0.3, size.height * 0.5),
+      Offset(size.width * 0.7, size.height * 0.5),
+      guidePaint,
+    );
+
+    // Línea de boca
+    canvas.drawLine(
+      Offset(size.width * 0.25, size.height * 0.65),
+      Offset(size.width * 0.75, size.height * 0.65),
+      guidePaint,
+    );
+
+    // Óvalo facial
+    final ovalPaint = Paint()
+      ..color = Colors.purple.withOpacity(0.5)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(centerX, centerY),
+        width: size.width * 0.65,
+        height: size.height * 0.75,
+      ),
+      ovalPaint,
+    );
+
+    // Puntos de referencia (ojos, nariz, boca)
+    final pointPaint = Paint()
+      ..color = Colors.white.withOpacity(0.8)
+      ..style = PaintingStyle.fill;
+
+    // Ojos
+    canvas.drawCircle(Offset(size.width * 0.35, size.height * 0.35), 4, pointPaint);
+    canvas.drawCircle(Offset(size.width * 0.65, size.height * 0.35), 4, pointPaint);
+
+    // Nariz
+    canvas.drawCircle(Offset(centerX, size.height * 0.5), 4, pointPaint);
+
+    // Boca
+    canvas.drawCircle(Offset(size.width * 0.4, size.height * 0.65), 3, pointPaint);
+    canvas.drawCircle(Offset(size.width * 0.6, size.height * 0.65), 3, pointPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
